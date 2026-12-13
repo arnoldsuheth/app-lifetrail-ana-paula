@@ -1340,15 +1340,18 @@ const MT=(()=>{
  const base=()=>{if(!S.meta)S.meta={metas:{},lanc:[]};const m=S.meta;m.metas=m.metas||{};m.lanc=m.lanc||[];
   const ini=(window.LTX_CFG&&window.LTX_CFG.metas)||{};Object.keys(ini).forEach(k=>{if(!m.metas[k])m.metas[k]=JSON.parse(JSON.stringify(ini[k]))});return m};
  let mes=hoje().slice(0,7),per='auto';
- const semDe=d=>Math.min(4,Math.floor((+d.slice(8)-1)/7)+1);
+ /* 12/12/2026 (pedido da Ana Paula): a gerente diz até que dia vai cada semana; sem isso, 1-7, 8-14, 15-21 e o resto */
+ const fimSem=m=>{const M=base(),f=(M.metas[m]&&M.metas[m].fim)||[];return [0,1,2].map(i=>+f[i]||[7,14,21][i])};
+ const semDe=d=>{const f=fimSem(d.slice(0,7)),n=+d.slice(8);return n<=f[0]?1:n<=f[1]?2:n<=f[2]?3:4};
+ const diasSem=(m,s)=>{const f=fimSem(m),a=s===1?1:f[s-2]+1,b=s===4?nDias(m):f[s-1];return [a,b]};
  const nDias=m=>{const [y,mm]=m.split('-').map(Number);return new Date(y,mm,0).getDate()};
- const NB=' ',R=n=>'R$'+NB+Math.round(+n||0).toLocaleString('pt-BR'),K=n=>((+n||0)/1000).toFixed(1).replace('.',',')+' mil';
+ const NB=' ',R=n=>{n=Math.round((+n||0)*100)/100;return 'R$'+NB+n.toLocaleString('pt-BR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})},K=n=>((+n||0)/1000).toFixed(1).replace('.',',')+' mil';
  const dec=(n,c=2)=>(+n||0).toFixed(c).replace('.',',');
  const num=x=>{x=String(x==null?'':x).trim();if(!x)return null;x=x.replace(/[R$\s]/g,'');if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');const n=parseFloat(x);return isFinite(n)?n:null};
  const nomeMes=m=>parse(m+'-01').toLocaleDateString('pt-BR',{month:'long'});
  const ola=()=>{const h=+new Date().toLocaleString('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hour12:false});return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
  function dados(m){const M=base(),mt=M.metas[m]||{mes:0,w:[0,0,0,0],pa:0,vv:0},L=M.lanc.filter(x=>x.d.slice(0,7)===m);
-  const sem=[1,2,3,4].map(s=>{const W=L.filter(x=>x.s===s),wk=W.find(x=>x.tipo==='semana');const D=wk?[wk]:W.filter(x=>x.tipo==='dia');
+  const sem=[1,2,3,4].map(s=>{const W=L.filter(x=>(x.tipo==='dia'?semDe(x.d):x.s)===s),wk=W.find(x=>x.tipo==='semana');const D=wk?[wk]:W.filter(x=>x.tipo==='dia');
    const v=D.reduce((a,x)=>a+(+x.v||0),0),pas=D.filter(x=>x.pa),vvs=D.filter(x=>x.vv);
    return {s,v,meta:+mt.w[s-1]||0,pa:pas.length?pas.reduce((a,x)=>a+ +x.pa,0)/pas.length:null,vv:vvs.length?vvs.reduce((a,x)=>a+ +x.vv,0)/vvs.length:null,n:D.length}});
   const tot=sem.reduce((a,x)=>a+x.v,0),h=hoje(),atual=h.slice(0,7)===m,dia=atual?+h.slice(8):nDias(m),rest=Math.max(nDias(m)-dia+(atual?1:0),1);
@@ -1366,7 +1369,7 @@ const MT=(()=>{
   ${anel(p,foco.t)}
   <div class="vidro cartao"><div class="mt-rw big"><span>Vendido ${foco.t}</span><b>${R(foco.v)}</b></div><div class="mt-rw"><span>Meta ${foco.t}</span><b>${R(foco.meta)}</b></div>${ps!=='mes'?`<div class="mt-rw"><span>Meta do mês</span><b>${R(D.mt.mes)}</b></div>`:''}<div class="mt-rw mt-fx"><span>Precisa vender por dia</span><b>${R(D.falta)}</b></div>
    <div class="mt-ind"><div><span>PA<small>meta ${dec(D.mt.pa)}</small></span><b class="${D.pa==null?'':D.pa>=D.mt.pa?'ok':'no'}">${D.pa==null?'—':dec(D.pa)}</b></div><div><span>VVPA<small>meta ${Math.round(D.mt.vv||0)}</small></span><b class="${D.vv==null?'':D.vv>=D.mt.vv?'ok':'no'}">${D.vv==null?'—':Math.round(D.vv)}</b></div></div></div>
-  <div class="sec"><h3>Metas das semanas</h3><div class="mt-wk">${D.sem.map(x=>`<button class="${ps===x.s?'on':''}" data-mt="per" data-p="${x.s}"><span>${x.s}ª sem</span><b>${K(x.meta)}</b><i><u style="width:${x.meta?Math.min(x.v/x.meta,1)*100:0}%;background:${cor(x.meta?x.v/x.meta:0)}"></u></i></button>`).join('')}</div></div>
+  <div class="sec"><h3>Metas das semanas</h3><div class="mt-wk">${D.sem.map(x=>`<button class="${ps===x.s?'on':''}" data-mt="per" data-p="${x.s}"><span>${x.s}ª sem · ${diasSem(mes,x.s).join(' a ')}</span><b>${K(x.meta)}</b><i><u style="width:${x.meta?Math.min(x.v/x.meta,1)*100:0}%;background:${cor(x.meta?x.v/x.meta:0)}"></u></i></button>`).join('')}</div></div>
   <div class="mt-bt"><button class="btn p" data-mt="lancar">${ic('mais')} Lançar resultado</button><button class="btn" data-mt="metas">Editar metas</button></div>
   <div class="sec"><h3>Histórico de ${nomeMes(mes)}</h3><div class="vidro cartao">${D.L.length?D.L.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<div class="mt-h"><span><b>${x.tipo==='semana'?x.s+'ª semana (total)':fmtData(x.d,{weekday:'short',day:'2-digit',month:'2-digit'})}</b><small>${R(x.v)}${x.pa?' · PA '+dec(x.pa):''}${x.vv?' · VVPA '+Math.round(x.vv):''}</small></span><button class="mt-x" data-mt="tirar" data-id="${x.id}" aria-label="Apagar">${ic('x')}</button></div>`).join(''):'<p class="sub">Nenhum lançamento ainda. Toque em "Lançar resultado".</p>'}</div></div>
   <div class="mt-bt"><button class="btn" data-mt="pdf">${ic('doc')} Gerar PDF</button><button class="btn" data-mt="zap">Enviar ao supervisor</button></div>`}
@@ -1375,19 +1378,24 @@ const MT=(()=>{
   dlg(`<h3>Metas de ${nomeMes(mes)}</h3><p class="sub">Digite uma vez por mês. O app faz as contas.</p><form>
   <label class="mt-lb">Meta do mês (R$)<input name="mes" inputmode="decimal" value="${f(mt.mes)}" required></label>
   <div class="mt-g4">${[0,1,2,3].map(i=>`<label class="mt-lb">${i+1}ª sem<input name="w${i}" inputmode="decimal" value="${f(mt.w[i])}"></label>`).join('')}</div>
+  <p class="mt-lb" style="margin:12px 0 4px">Até que dia vai cada semana</p>
+  <div class="mt-g4">${[0,1,2].map(i=>`<label class="mt-lb">${i+1}ª sem<input name="f${i}" inputmode="numeric" value="${fimSem(mes)[i]}"></label>`).join('')}<label class="mt-lb">4ª sem<input value="${nDias(mes)}" disabled></label></div>
+  <p class="sub" style="margin-top:4px">A 1ª semana começa no dia 1 e a 4ª vai até o fim do mês.</p>
   <div class="mt-g2"><label class="mt-lb">PA meta<input name="pa" inputmode="decimal" value="${f(mt.pa)}"></label><label class="mt-lb">VVPA meta<input name="vv" inputmode="decimal" value="${f(mt.vv)}"></label></div>
   <p class="sub" style="margin-top:8px">Sem as semanas? Deixe em branco que o app divide a meta do mês.</p>
   <div class="dlg-acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button class="btn p">Salvar metas</button></div></form>`,F=>{
-   const tot=num(F.get('mes'))||0;let w=[0,1,2,3].map(i=>num(F.get('w'+i))||0);if(!w.some(Boolean)){const d=nDias(mes);w=[7,7,7,d-21].map(n=>Math.round(tot*n/d))}
-   M.metas[mes]={mes:tot,w,pa:num(F.get('pa'))||0,vv:num(F.get('vv'))||0,em:Date.now()};toast('Metas salvas')})}
+   const tot=num(F.get('mes'))||0,nd=nDias(mes);let fim=[0,1,2].map(i=>Math.round(num(F.get('f'+i))||0));
+   if(!(fim[0]>=1&&fim[1]>fim[0]&&fim[2]>fim[1]&&fim[2]<nd)){toast('Confira os dias: cada semana tem que terminar depois da anterior');return false}
+   let w=[0,1,2,3].map(i=>num(F.get('w'+i))||0);if(!w.some(Boolean)){const t=[fim[0],fim[1]-fim[0],fim[2]-fim[1],nd-fim[2]];w=t.map(n=>Math.round(tot*n/nd*100)/100)}
+   M.metas[mes]={mes:tot,w,fim,pa:num(F.get('pa'))||0,vv:num(F.get('vv'))||0,em:Date.now()};toast('Metas salvas')})}
  function formLanc(){const h=hoje().slice(0,7)===mes?hoje():mes+'-01';
   dlg(`<h3>Lançar resultado</h3><form><div class="mt-tipo"><label><input type="radio" name="tipo" value="dia" checked> Do dia</label><label><input type="radio" name="tipo" value="semana"> Total da semana</label></div>
   <label class="mt-lb mt-ld">Dia<input type="date" name="d" value="${h}"></label>
-  <label class="mt-lb mt-ls" hidden>Semana<select name="s">${[1,2,3,4].map(s=>`<option value="${s}" ${s===semDe(h)?'selected':''}>${s}ª semana</option>`).join('')}</select></label>
+  <label class="mt-lb mt-ls" hidden>Semana<select name="s">${[1,2,3,4].map(s=>`<option value="${s}" ${s===semDe(h)?'selected':''}>${s}ª semana (dias ${diasSem(mes,s).join(' a ')})</option>`).join('')}</select></label>
   <label class="mt-lb">Quanto vendeu (R$)<input name="v" inputmode="decimal" required placeholder="ex.: 12.500"></label>
   <div class="mt-g2"><label class="mt-lb">PA<input name="pa" inputmode="decimal" placeholder="ex.: 3,4"></label><label class="mt-lb">VVPA<input name="vv" inputmode="decimal" placeholder="ex.: 280"></label></div>
   <div class="dlg-acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button class="btn p">Salvar</button></div></form>`,F=>{
-   const tipo=F.get('tipo'),d=tipo==='dia'?(F.get('d')||h):mes+'-'+String((+F.get('s')-1)*7+1).padStart(2,'0'),s=tipo==='dia'?semDe(d):+F.get('s');
+   const tipo=F.get('tipo'),d=tipo==='dia'?(F.get('d')||h):mes+'-'+String(diasSem(mes,+F.get('s'))[0]).padStart(2,'0'),s=tipo==='dia'?semDe(d):+F.get('s');
    const M=base();if(tipo==='semana')M.lanc=M.lanc.filter(x=>!(x.tipo==='semana'&&x.s===s&&x.d.slice(0,7)===mes));
    M.lanc.push({id:uid(),tipo,d,s,v:num(F.get('v'))||0,pa:num(F.get('pa')),vv:num(F.get('vv'))});mes=d.slice(0,7);toast('Resultado salvo')});
   const dl=document.querySelector('dialog[open]');dl.querySelectorAll('input[name=tipo]').forEach(r=>r.onchange=()=>{const sem=dl.querySelector('input[name=tipo]:checked').value==='semana';dl.querySelector('.mt-ld').hidden=sem;dl.querySelector('.mt-ls').hidden=!sem})}
