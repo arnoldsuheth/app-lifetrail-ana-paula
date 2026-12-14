@@ -652,7 +652,7 @@ body.tem-fab .pet-flut{bottom:calc(166px + env(safe-area-inset-bottom))!importan
 #dlg .mt-lb{display:block;font:700 13px system-ui;color:var(--sub);margin-top:10px}
 #dlg .mt-lb input,#dlg .mt-lb select{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:46px;border-radius:14px;border:1px solid rgba(128,110,170,.35);background:var(--glass2,rgba(255,255,255,.08));color:var(--txt);font:16px system-ui;padding:0 12px}
 #dlg .mt-g4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#dlg .mt-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dlg .mt-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mt-g2[hidden]{display:none}
 #dlg .mt-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #dlg .mt-tipo label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--glass2);font:700 14px system-ui;color:var(--txt)}
 #dlg .mt-tipo input{width:18px!important;min-height:0!important;height:18px;margin:0;accent-color:var(--acc)}
@@ -1341,7 +1341,7 @@ const MT=(()=>{
   const ini=(window.LTX_CFG&&window.LTX_CFG.metas)||{};Object.keys(ini).forEach(k=>{if(!m.metas[k])m.metas[k]=JSON.parse(JSON.stringify(ini[k]))});return m};
  let mes=hoje().slice(0,7),per='auto';
  /* 12/12/2026 (pedido da Ana Paula): a gerente diz até que dia vai cada semana; sem isso, 1-7, 8-14, 15-21 e o resto */
- const fimSem=m=>{const M=base(),f=(M.metas[m]&&M.metas[m].fim)||[];return [0,1,2].map(i=>+f[i]||[7,14,21][i])};
+ const fimSem=m=>{const M=base(),f=(M.metas[m]&&M.metas[m].fim)||(M.diasSem&&M.diasSem[m])||[];return [0,1,2].map(i=>+f[i]||[7,14,21][i])};
  const semDe=d=>{const f=fimSem(d.slice(0,7)),n=+d.slice(8);return n<=f[0]?1:n<=f[1]?2:n<=f[2]?3:4};
  const diasSem=(m,s)=>{const f=fimSem(m),a=s===1?1:f[s-2]+1,b=s===4?nDias(m):f[s-1];return [a,b]};
  const nDias=m=>{const [y,mm]=m.split('-').map(Number);return new Date(y,mm,0).getDate()};
@@ -1392,13 +1392,23 @@ const MT=(()=>{
   dlg(`<h3>Lançar resultado</h3><form><div class="mt-tipo"><label><input type="radio" name="tipo" value="dia" checked> Do dia</label><label><input type="radio" name="tipo" value="semana"> Total da semana</label></div>
   <label class="mt-lb mt-ld">Dia<input type="date" name="d" value="${h}"></label>
   <label class="mt-lb mt-ls" hidden>Semana<select name="s">${[1,2,3,4].map(s=>`<option value="${s}" ${s===semDe(h)?'selected':''}>${s}ª semana (dias ${diasSem(mes,s).join(' a ')})</option>`).join('')}</select></label>
+  <div class="mt-g2 mt-ls" hidden><label class="mt-lb">Do dia<input name="da" inputmode="numeric" value="${diasSem(mes,semDe(h))[0]}"></label><label class="mt-lb">Até o dia<input name="ate" inputmode="numeric" value="${diasSem(mes,semDe(h))[1]}"></label></div>
+  <p class="sub mt-ls" hidden style="margin-top:2px">Ajuste os dias se a semana da loja for diferente. O app guarda e recalcula as semanas do mês.</p>
   <label class="mt-lb">Quanto vendeu (R$)<input name="v" inputmode="decimal" required placeholder="ex.: 12.500"></label>
   <div class="mt-g2"><label class="mt-lb">PA<input name="pa" inputmode="decimal" placeholder="ex.: 3,4"></label><label class="mt-lb">VVPA<input name="vv" inputmode="decimal" placeholder="ex.: 280"></label></div>
   <div class="dlg-acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button class="btn p">Salvar</button></div></form>`,F=>{
-   const tipo=F.get('tipo'),d=tipo==='dia'?(F.get('d')||h):mes+'-'+String(diasSem(mes,+F.get('s'))[0]).padStart(2,'0'),s=tipo==='dia'?semDe(d):+F.get('s');
-   const M=base();if(tipo==='semana')M.lanc=M.lanc.filter(x=>!(x.tipo==='semana'&&x.s===s&&x.d.slice(0,7)===mes));
+   const tipo=F.get('tipo'),s0=+F.get('s'),M=base();
+   if(tipo==='semana'){const nd=nDias(mes),da=Math.round(num(F.get('da'))||0),ate=Math.round(num(F.get('ate'))||0),f=fimSem(mes).slice();
+    if(!(da>=1&&ate>=da&&ate<=nd)){toast('Confira os dias da semana');return false}
+    if(s0===1&&da!==1){toast('A 1ª semana começa no dia 1');return false}
+    if(s0===4&&ate!==nd){toast('A 4ª semana vai até o dia '+nd);return false}
+    if(s0>1)f[s0-2]=da-1;if(s0<4)f[s0-1]=ate;
+    if(!(f[0]>=1&&f[1]>f[0]&&f[2]>f[1]&&f[2]<nd)){toast('Esses dias encostam em outra semana. Confira.');return false}
+    M.diasSem=M.diasSem||{};M.diasSem[mes]=f;if(M.metas[mes])M.metas[mes].fim=f}
+   const d=tipo==='dia'?(F.get('d')||h):mes+'-'+String(diasSem(mes,s0)[0]).padStart(2,'0'),s=tipo==='dia'?semDe(d):s0;if(tipo==='semana')M.lanc=M.lanc.filter(x=>!(x.tipo==='semana'&&x.s===s&&x.d.slice(0,7)===mes));
    M.lanc.push({id:uid(),tipo,d,s,v:num(F.get('v'))||0,pa:num(F.get('pa')),vv:num(F.get('vv'))});mes=d.slice(0,7);toast('Resultado salvo')});
-  const dl=document.querySelector('dialog[open]');dl.querySelectorAll('input[name=tipo]').forEach(r=>r.onchange=()=>{const sem=dl.querySelector('input[name=tipo]:checked').value==='semana';dl.querySelector('.mt-ld').hidden=sem;dl.querySelector('.mt-ls').hidden=!sem})}
+  const dl=document.getElementById('dlg');dl.querySelectorAll('input[name=tipo]').forEach(r=>r.onchange=()=>{const sem=dl.querySelector('input[name=tipo]:checked').value==='semana';dl.querySelector('.mt-ld').hidden=sem;dl.querySelectorAll('.mt-ls').forEach(x=>x.hidden=!sem)});
+  dl.querySelector('select[name=s]').onchange=e=>{const r=diasSem(mes,+e.target.value);dl.querySelector('input[name=da]').value=r[0];dl.querySelector('input[name=ate]').value=r[1]}}
  function texto(){const D=dados(mes),c=window.LTX_CFG||{};const L=[`${ola()}, Arnold!`,'',`*Resultado ${c.nomeLoja||loja()} · ${nomeMes(mes)}*`];
   D.sem.forEach(x=>{if(x.meta||x.v)L.push(`${x.s}ª semana: ${R(x.v)} de ${R(x.meta)} (${x.meta?Math.round(x.v/x.meta*100):0}%)`)});
   L.push('',`*Mês:* ${R(D.tot)} de ${R(D.mt.mes)} (${D.mt.mes?Math.round(D.tot/D.mt.mes*100):0}%)`,`*Falta por dia:* ${R(D.falta)}`);
