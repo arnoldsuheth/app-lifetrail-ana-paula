@@ -338,6 +338,7 @@ body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-top) 70%,trans
 .lembrete-tela{position:fixed;z-index:80;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);width:min(calc(100% - 24px),520px);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;color:var(--txt);text-align:left;transition:transform .45s cubic-bezier(.3,1.4,.5,1);background:var(--glass2)!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}
 .lembrete-tela.on{transform:translate(-50%,0)}
 .lembrete-tela>span{font-size:28px}.lembrete-tela div{flex:1;min-width:0}.lembrete-tela small{display:block;font:800 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}.lembrete-tela b{display:block;font-size:15px}.lembrete-tela i{color:var(--sub)}
+.cadeado[hidden]{display:none}
 .cadeado{position:fixed;inset:0;z-index:90;overflow:auto;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left)) 40px;background:linear-gradient(180deg,var(--bg-top),var(--bg))}
 .cad-box{width:100%;max-width:440px;display:grid;gap:14px}
 .cad-err{min-height:18px;color:var(--menst);font-weight:700;font-size:13px;text-align:center;margin:0}
@@ -1356,7 +1357,10 @@ const MT=(()=>{
    return {s,v,meta:+mt.w[s-1]||0,pa:pas.length?pas.reduce((a,x)=>a+ +x.pa,0)/pas.length:null,vv:vvs.length?vvs.reduce((a,x)=>a+ +x.vv,0)/vvs.length:null,n:D.length}});
   const tot=sem.reduce((a,x)=>a+x.v,0),h=hoje(),atual=h.slice(0,7)===m,dia=atual?+h.slice(8):nDias(m),rest=Math.max(nDias(m)-dia+(atual?1:0),1);
   const P=sem.filter(x=>x.pa!=null),V=sem.filter(x=>x.vv!=null);
-  return {mt,L,sem,tot,falta:Math.max((+mt.mes||0)-tot,0)/rest,rest,pa:P.length?P.reduce((a,x)=>a+x.pa,0)/P.length:null,vv:V.length?V.reduce((a,x)=>a+x.vv,0)/V.length:null}}
+  /* 28/12/2026 (pedido da Ana Paula): "por dia" divide só a meta da semana em que ela está pelos dias que faltam nela. O que passou ou sobrou das outras semanas não entra. */
+  const sH=semDe(h),wH=sem[sH-1],restS=Math.max(diasSem(m,sH)[1]-(+h.slice(8))+1,1),fMes=Math.max((+mt.mes||0)-tot,0)/rest;
+  const falta=!atual?fMes:wH.meta?Math.max(wH.meta-wH.v,0)/restS:fMes;
+  return {mt,L,sem,tot,falta,semH:atual&&wH.meta?sH:0,rest,pa:P.length?P.reduce((a,x)=>a+x.pa,0)/P.length:null,vv:V.length?V.reduce((a,x)=>a+x.vv,0)/V.length:null}}
  const cor=p=>p>=1?'#3fb878':p>=.85?'#f0a33a':'#e5484d';
  function anel(p,txt){const r=64,C=2*Math.PI*r;return `<div class="mt-ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${r}" class="mt-trk" stroke-width="12" fill="none"/><circle cx="75" cy="75" r="${r}" stroke="${cor(p)}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C*Math.min(p,1)} ${C}" transform="rotate(-90 75 75)"/></svg><b>${Math.round(p*100)}%<small>${txt}</small></b></div>`}
  function loja(){return (EQ&&EQ.d&&EQ.d.nome)?String(EQ.d.nome).replace(' — ',' · '):((window.LTX_CFG&&window.LTX_CFG.loja)||'')}
@@ -1367,7 +1371,7 @@ const MT=(()=>{
   ${sem?`<div class="vidro cartao sec"><p>Você ainda não digitou a meta de ${nomeMes(mes)}.</p><button class="btn p cheio" data-mt="metas" style="margin-top:10px">Digitar as metas do mês</button></div>`:`
   <div class="mt-seg">${[1,2,3,4].map(s=>`<button class="${ps===s?'on':''}" data-mt="per" data-p="${s}">${s}ª sem</button>`).join('')}<button class="${ps==='mes'?'on':''}" data-mt="per" data-p="mes">Mês</button></div>
   ${anel(p,foco.t)}
-  <div class="vidro cartao"><div class="mt-rw big"><span>Vendido ${foco.t}</span><b>${R(foco.v)}</b></div><div class="mt-rw"><span>Meta ${foco.t}</span><b>${R(foco.meta)}</b></div>${ps!=='mes'?`<div class="mt-rw"><span>Meta do mês</span><b>${R(D.mt.mes)}</b></div>`:''}<div class="mt-rw mt-fx"><span>Precisa vender por dia</span><b>${R(D.falta)}</b></div>
+  <div class="vidro cartao"><div class="mt-rw big"><span>Vendido ${foco.t}</span><b>${R(foco.v)}</b></div><div class="mt-rw"><span>Meta ${foco.t}</span><b>${R(foco.meta)}</b></div>${ps!=='mes'?`<div class="mt-rw"><span>Meta do mês</span><b>${R(D.mt.mes)}</b></div>`:''}<div class="mt-rw mt-fx"><span>Precisa vender por dia${D.semH&&ps!==D.semH?` <small style="white-space:nowrap">· ${D.semH}ª sem</small>`:''}</span><b>${R(D.falta)}</b></div>
    <div class="mt-ind"><div><span>PA<small>meta ${dec(D.mt.pa)}</small></span><b class="${D.pa==null?'':D.pa>=D.mt.pa?'ok':'no'}">${D.pa==null?'—':dec(D.pa)}</b></div><div><span>VVPA<small>meta ${Math.round(D.mt.vv||0)}</small></span><b class="${D.vv==null?'':D.vv>=D.mt.vv?'ok':'no'}">${D.vv==null?'—':Math.round(D.vv)}</b></div></div></div>
   <div class="sec"><h3>Metas das semanas</h3><div class="mt-wk">${D.sem.map(x=>`<button class="${ps===x.s?'on':''}" data-mt="per" data-p="${x.s}"><span>${x.s}ª sem · ${diasSem(mes,x.s).join(' a ')}</span><b>${K(x.meta)}</b><i><u style="width:${x.meta?Math.min(x.v/x.meta,1)*100:0}%;background:${cor(x.meta?x.v/x.meta:0)}"></u></i></button>`).join('')}</div></div>
   <div class="mt-bt"><button class="btn p" data-mt="lancar">${ic('mais')} Lançar resultado</button><button class="btn" data-mt="metas">Editar metas</button></div>
@@ -1411,13 +1415,13 @@ const MT=(()=>{
   dl.querySelector('select[name=s]').onchange=e=>{const r=diasSem(mes,+e.target.value);dl.querySelector('input[name=da]').value=r[0];dl.querySelector('input[name=ate]').value=r[1]}}
  function texto(){const D=dados(mes),c=window.LTX_CFG||{};const L=[`${ola()}, Arnold!`,'',`*Resultado ${c.nomeLoja||loja()} · ${nomeMes(mes)}*`];
   D.sem.forEach(x=>{if(x.meta||x.v)L.push(`${x.s}ª semana: ${R(x.v)} de ${R(x.meta)} (${x.meta?Math.round(x.v/x.meta*100):0}%)`)});
-  L.push('',`*Mês:* ${R(D.tot)} de ${R(D.mt.mes)} (${D.mt.mes?Math.round(D.tot/D.mt.mes*100):0}%)`,`*Falta por dia:* ${R(D.falta)}`);
+  L.push('',`*Mês:* ${R(D.tot)} de ${R(D.mt.mes)} (${D.mt.mes?Math.round(D.tot/D.mt.mes*100):0}%)`,`*Falta por dia${D.semH?' na '+D.semH+'ª semana':''}:* ${R(D.falta)}`);
   if(D.pa!=null)L.push(`*PA:* ${dec(D.pa)} (meta ${dec(D.mt.pa)})`);if(D.vv!=null)L.push(`*VVPA:* ${Math.round(D.vv)} (meta ${Math.round(D.mt.vv)})`);
   L.push('',c.assina||'');return L.join('\n').trim()}
  function pdf(){const D=dados(mes),c=window.LTX_CFG||{};const w=window.open('','_blank');if(!w){toast('Permita abrir janelas para gerar o PDF');return}
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Resultado ${esc(nomeMes(mes))}</title><style>body{font:14px/1.45 -apple-system,system-ui,sans-serif;color:#17181c;margin:24px}h1{font-size:22px;margin:0 0 2px}p{margin:0 0 14px;color:#666}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px 6px;border-bottom:1px solid #e6e6e9;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:11px;color:#777;letter-spacing:.06em}tfoot td{font-weight:800;border-top:2px solid #17181c}.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.k div{border:1px solid #e6e6e9;border-radius:10px;padding:10px}.k small{display:block;color:#777;font-size:11px}.k b{font-size:17px}.dica{margin-top:16px;font-size:12px;color:#888}@media print{.dica{display:none}}</style></head><body>
   <h1>Resultado · ${esc(c.nomeLoja||loja())}</h1><p>${esc(nomeMes(mes))} de ${mes.slice(0,4)} · ${esc(c.gerente||'')}</p>
-  <div class="k"><div><small>Vendido no mês</small><b>${R(D.tot)}</b></div><div><small>Meta do mês</small><b>${R(D.mt.mes)}</b></div><div><small>Falta por dia</small><b>${R(D.falta)}</b></div></div>
+  <div class="k"><div><small>Vendido no mês</small><b>${R(D.tot)}</b></div><div><small>Meta do mês</small><b>${R(D.mt.mes)}</b></div><div><small>Falta por dia${D.semH?' ('+D.semH+'ª sem)':''}</small><b>${R(D.falta)}</b></div></div>
   <table><thead><tr><th>SEMANA</th><th>META</th><th>VENDIDO</th><th>%</th><th>PA</th><th>VVPA</th></tr></thead><tbody>${D.sem.map(x=>`<tr><td>${x.s}ª semana</td><td>${R(x.meta)}</td><td>${R(x.v)}</td><td>${x.meta?Math.round(x.v/x.meta*100):0}%</td><td>${x.pa==null?'—':dec(x.pa)}</td><td>${x.vv==null?'—':Math.round(x.vv)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td>Mês</td><td>${R(D.mt.mes)}</td><td>${R(D.tot)}</td><td>${D.mt.mes?Math.round(D.tot/D.mt.mes*100):0}%</td><td>${D.pa==null?'—':dec(D.pa)}</td><td>${D.vv==null?'—':Math.round(D.vv)}</td></tr></tfoot></table>
   <p class="dica">Para salvar: toque em Compartilhar e escolha Imprimir, depois Salvar em PDF (ou Salvar como PDF no computador).</p>
@@ -1541,7 +1545,7 @@ function financas(){if(!finMes)finMes=hoje().slice(0,7);const L=S.fin.filter(f=>
  <div class="sec"><h3>Lançamentos${finFiltro?` · ${finFiltro==='e'?'entradas':'saídas'} <button class="btn peq" data-acao="fin-filtro" data-v="">ver todos</button>`:''}</h3><div class="lista">${L.length?L.filter(f=>!finFiltro||f.tipo===finFiltro).map(f=>`<div class="linha"><span>${esc(f.desc)}<small>${fmtData(f.d)} · ${esc(f.c)}</small></span><b class="${f.tipo==='e'?'pos':'neg'}">${f.tipo==='e'?'+':'−'} ${brl(f.v)}</b><button class="ed2" data-acao="fin-ed" data-id="${f.id}" aria-label="Editar">${ic('lapis')}</button><button class="x" data-acao="fin-x" data-id="${f.id}" aria-label="Apagar">${ic('x')}</button></div>`).join(''):'<p class="vazio">Nenhum lançamento neste mês.</p>'}</div></div>`}
 
 function metas(){return `${voltar}<h2 class="tit">Minhas metas</h2><p class="sub">Atualize quando avançar. Cada passo conta.</p>
- <div class="lista sec">${S.metas.map(m=>{const p=m.alvo?Math.min(100,Math.round(m.atual/m.alvo*100)):0;const fmt=v=>m.un==='R$'?brl(v):v+' '+esc(m.un);return `<div class="meta-l"><div class="row"><b>${esc(m.t)}</b><button class="x" data-acao="meta-x" data-id="${m.id}" aria-label="Apagar meta">${ic('x')}</button></div><div class="trilho" style="margin:0"><i style="width:${p}%"></i></div>
+ <div class="lista sec">${S.metas.map(m=>{const p=m.alvo?Math.min(100,Math.round(m.atual/m.alvo*100)):0;const fmt=v=>m.un==='R$'?brl(v):String(v).replace('.',',')+' '+esc(m.un);return `<div class="meta-l"><div class="row"><b>${esc(m.t)}</b><button class="x" data-acao="meta-x" data-id="${m.id}" aria-label="Apagar meta">${ic('x')}</button></div><div class="trilho" style="margin:0"><i style="width:${p}%"></i></div>
   <div class="row"><small style="flex:1;color:var(--sub)">${fmt(m.atual)} de ${fmt(m.alvo)} · ${p}%</small><button class="btn peq" data-acao="meta-menos" data-id="${m.id}" aria-label="Diminuir">${ic('menos')}</button><button class="btn peq" data-acao="meta-mais" data-id="${m.id}" aria-label="Aumentar">${ic('mais')}</button><button class="btn peq" data-acao="meta-valor" data-id="${m.id}">Atualizar</button></div></div>`}).join('')}</div>
  <form class="vidro cartao sec" data-form="meta" style="display:grid;gap:8px"><input name="t" placeholder="Nova meta. Ex.: ler 2 livros" maxlength="60" required><div class="grade2"><input name="alvo" inputmode="decimal" placeholder="Alvo. Ex.: 2" required aria-label="Alvo"><input name="un" placeholder="Unidade. Ex.: livros ou R$" maxlength="15" aria-label="Unidade"></div><button class="btn p cheio">Criar meta</button></form>`}
 
@@ -1559,7 +1563,8 @@ function perfil(){const T=[['ceu','Céu','linear-gradient(180deg,#8ec5f5,#e9f3fc
 
 /* ---------- ações ---------- */
 function dlg(html,ok){const d=$('#dlg');d.innerHTML=html;d.showModal();const f=d.querySelector('form');if(f)f.onsubmit=e=>{e.preventDefault();if(ok(new FormData(f))!==false){d.close();salvar();render()}};d.querySelectorAll('[data-fechar]').forEach(b=>b.onclick=()=>d.close())}
-const num=v=>parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0;
+/* 28/12/2026: "3.4" virava 34. Ponto só é milhar quando vem com 3 números depois (1.250); senão é vírgula */
+const num=v=>{let x=String(v==null?'':v).replace(/[R$\s]/g,'');if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');return parseFloat(x)||0},virg=n=>String(n==null?'':n).replace('.',',');
 document.addEventListener('click',e=>{const fc=e.target.closest('dialog [data-fechar]');if(fc){const dd=fc.closest('dialog');setTimeout(()=>dd.open&&dd.close(),0)}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ir],[data-acao]');if(!a)return;
  if(a.dataset.ir){const dd=a.closest('dialog');if(dd)dd.close();ir(a.dataset.ir);return}
@@ -1623,7 +1628,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-ir],[data-
  case 'fin-x':S.fin=S.fin.filter(x=>x.id!==id);break;
  case 'meta-x':S.metas=S.metas.filter(x=>x.id!==id);break;
  case 'meta-mais':case 'meta-menos':{const m=S.metas.find(x=>x.id===id);const passo=m.un==='R$'?50:1;m.atual=Math.max(0,m.atual+(a.dataset.acao==='meta-mais'?passo:-passo));break}
- case 'meta-valor':{const m=S.metas.find(x=>x.id===id);dlg(`<h3>${esc(m.t)}</h3><form style="display:grid;gap:10px"><label class="campo">Quanto já alcançou?<input name="v" inputmode="decimal" value="${m.atual}" required></label><label class="campo">Alvo<input name="a" inputmode="decimal" value="${m.alvo}" required></label><div class="dlg-acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button class="btn p">Salvar</button></div></form>`,f=>{m.atual=num(f.get('v'));m.alvo=num(f.get('a'))||m.alvo});return}
+ case 'meta-valor':{const m=S.metas.find(x=>x.id===id);dlg(`<h3>${esc(m.t)}</h3><form style="display:grid;gap:10px"><label class="campo">Quanto já alcançou?<input name="v" inputmode="decimal" value="${virg(m.atual)}" required></label><label class="campo">Alvo<input name="a" inputmode="decimal" value="${virg(m.alvo)}" required></label><div class="dlg-acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button class="btn p">Salvar</button></div></form>`,f=>{m.atual=num(f.get('v'));m.alvo=num(f.get('a'))||m.alvo});return}
  case 'tema':document.documentElement.dataset.tema=v;try{localStorage.setItem(CHAVE_TEMA,v)}catch(e){}break;
  case 'foto':$('#arquivo-foto').click();return;
  case 'copia':copia();return;
