@@ -730,7 +730,7 @@ const PADRAO={nome:'Ana Paula',
  blocos:[{"id": "b1", "t": "Acordar · água + oração", "ini": "07:00", "fim": "07:20", "cor": 5, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b2", "t": "Treino", "ini": "07:30", "fim": "08:15", "cor": 1, "dias": [1, 2, 4, 5]}, {"id": "b3", "t": "Leitura da Palavra · planejar o dia", "ini": "08:30", "fim": "09:00", "cor": 3, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b4", "t": "Alinhamento com a equipe · metas do dia", "ini": "09:30", "fim": "10:00", "cor": 6, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b5", "t": "Trabalho · vendas e equipe", "ini": "10:00", "fim": "13:00", "cor": 2, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b6", "t": "Almoço · pausa", "ini": "13:00", "fim": "14:00", "cor": 0, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b7", "t": "Trabalho · vendas e equipe", "ini": "14:00", "fim": "21:30", "cor": 2, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b8", "t": "Fechar o dia · vendas, PA e peças", "ini": "21:30", "fim": "22:00", "cor": 6, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b9", "t": "Cuidar de mim · desacelerar", "ini": "22:30", "fim": "23:00", "cor": 4, "dias": [1, 2, 3, 4, 5, 6]}, {"id": "b10", "t": "Acordar com calma · oração", "ini": "09:00", "fim": "09:30", "cor": 5, "dias": [0]}, {"id": "b11", "t": "Família e casa", "ini": "10:00", "fim": "13:00", "cor": 4, "dias": [0]}, {"id": "b12", "t": "Alinhamento com a equipe", "ini": "14:30", "fim": "15:00", "cor": 6, "dias": [0]}, {"id": "b13", "t": "Trabalho · vendas e equipe", "ini": "15:00", "fim": "20:30", "cor": 2, "dias": [0]}, {"id": "b14", "t": "Fechar o dia · vendas, PA e peças", "ini": "20:30", "fim": "21:00", "cor": 6, "dias": [0]}, {"id": "b15", "t": "Planejar a semana", "ini": "21:30", "fim": "22:00", "cor": 3, "dias": [0]}],blocosFeitos:{},blocosProvisorio:false,updatedAt:0};
 let S;
 function carregar(){try{S=JSON.parse(localStorage.getItem(CHAVE))}catch(e){S=null}if(!S||typeof S!=='object')S=JSON.parse(JSON.stringify(PADRAO));for(const k in PADRAO)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(PADRAO[k]))}
-function salvar(){S.updatedAt=Date.now();try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho')}if(window.NUVEM)NUVEM.agendar()}
+function salvar(){S.updatedAt=Date.now();try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho')}if(window.NUVEM)NUVEM.agendar();if(window.CP)CP.agendar()}
 function avatar(){try{return localStorage.getItem(CHAVE_FOTO)||AVATAR_PADRAO}catch(e){return AVATAR_PADRAO}}
 function foto(){try{return localStorage.getItem(CHAVE_FOTO)||FOTO_PADRAO}catch(e){return FOTO_PADRAO}}
 window.ltFoto=()=>foto();window.ltNome=()=>{try{return S&&S.nome||''}catch(e){return ''}};
@@ -774,7 +774,7 @@ function lembretes(){const L=[];const h=hoje();const r=rotinaHoje();const ag=(S.
  const c=ciclo();if(c){if(c.faltam>=0&&c.faltam<=3)L.push(['flor','Menstruação chegando',c.faltam===0?'prevista para hoje':'prevista em '+c.faltam+' dia(s)','ciclo']);if(c.fertilEm>=0&&c.fertilEm<=2)L.push(['flor','Período fértil',c.fertilEm===0?'começa hoje':'começa em '+c.fertilEm+' dia(s)','ciclo'])}
  const tr=treinoHoje();if(tr.ex.length&&!S.treino.feitos.includes(h))L.push(['halter',tr.n,'treino de hoje','treino']);
  if(r.total-r.feitos>0)L.push(['rotina','Rotina de hoje','faltam '+(r.total-r.feitos)+' item(ns)','rotina']);
- if(Date.now()-(S.ultimaCopia||0)>7*864e5)L.push(['nuvem','Fazer cópia de segurança','seus dados ficam só neste aparelho','perfil']);if(window.LT_EQUIPE&&EQ.d)(EQ.d.agenda||[]).filter(x=>x.data>=h&&x.data<=dstr(new Date(Date.now()+864e5))).forEach(x=>L.push(['equipe',x.titulo,x.data===h?'equipe · hoje':'equipe · amanhã','equipe']));return L}
+ if(!(window.CP&&CP.ligada())&&Date.now()-(S.ultimaCopia||0)>7*864e5)L.push(['nuvem','Fazer cópia de segurança','seus dados ficam só neste aparelho','perfil']);if(window.LT_EQUIPE&&EQ.d)(EQ.d.agenda||[]).filter(x=>x.data>=h&&x.data<=dstr(new Date(Date.now()+864e5))).forEach(x=>L.push(['equipe',x.titulo,x.data===h?'equipe · hoje':'equipe · amanhã','equipe']));return L}
 
 
 /* ---------- bichinho ---------- */
@@ -800,7 +800,7 @@ function pontosDiaAntigo(d){const ag=Math.min(S.meta_agua,S.agua[d]||0);const ta
 function cuidadoDia(d){const ag=Math.min(1,(S.agua[d]||0)/S.meta_agua);const p=S.treino.plano[parse(d).getDay()];const tr=S.treino.feitos.includes(d)||!(p&&p.ex.length)?1:0;
  const fe=S.fe[d]?1:0;const hab=S.habitos.length?Object.values(S.habDias[d]||{}).filter(Boolean).length/S.habitos.length:1;const bl=blocosDe(d),bf=S.blocosFeitos[d]||{};const tar=bl.length?bl.filter(b=>bf[b.id]).length/bl.length:(S.tarefas.some(t=>t.feito===d)?1:0);
  return {agua:ag,treino:tr,fe,rotina:Math.min(1,(hab+tar)/2),total:Math.round((ag+tr+fe+Math.min(1,(hab+tar)/2))/4*100)}}
-const PREVIA=/*PREVIA*/false;window.LT_TESTE=/*TESTE*/true;window.LT_EQUIPE=/*EQUIPE*/true;
+const PREVIA=/*PREVIA*/false;window.LT_TESTE=/*TESTE*/false;window.LT_EQUIPE=/*EQUIPE*/true;
 function xp(){if(PREVIA&&S.demoXp!=null)return S.demoXp;let x=0,d=S.pet.nasc;const h=hoje();while(difDias(d,h)>=0){x+=pontosDia(d);d=somaDias(d,1)}return x}
 function faseDe(x){let f=0;FASES.forEach((v,i)=>{if(x>=v[1])f=i});return f}
 function diasTristes(){let n=0,d=somaDias(hoje(),-1);while(difDias(S.pet.nasc,d)>=0&&cuidadoDia(d).total<25){n++;d=somaDias(d,-1)}return n}
@@ -890,7 +890,7 @@ const NUVEM=(()=>{const OWNER='arnoldsuheth',REPO='app-lifetrail-ana-paula',DATA
  function telaCriarSenha(refazer,aoEntrar){const el=tela(`${efeitos}<form class="cad-box vidro cad-card tilt" id="cad-f"><div class="cad-orb"><i class="aro"></i><i class="aro dois"></i><div class="avatar" style="width:118px;height:118px"><img src="${avatar()}" alt=""></div></div><p class="cad-mini">LIFE TRAIL</p><h2 class="tit" style="text-align:center;margin-top:0">${refazer?'Crie uma nova senha':`Olá, ${esc(S.nome)} 💜`}</h2><p class="sub" style="text-align:center">${refazer?'Escolha uma nova senha para abrir seu painel.':'Pra começar, crie a sua senha. Só você vai saber dela.'}</p>${usuarioOculto()}${campoSenha('cad-s1','Senha (mínimo 4)','new-password')}${campoSenha('cad-s2','Repita a senha','new-password')}${caixaLembrar}<p class="cad-err" id="cad-err" role="alert"></p><button class="btn p cheio" id="cad-go" style="min-height:54px">Salvar senha e entrar ✨</button></form>`);olhos(el);
   el.querySelector('#cad-f').onsubmit=async e=>{e.preventDefault();const a=el.querySelector('#cad-s1').value,a2=el.querySelector('#cad-s2').value,er=el.querySelector('#cad-err'),b=el.querySelector('#cad-go');er.textContent='';
    if(a.length<4)return er.textContent='Use pelo menos 4 caracteres.';if(a!==a2)return er.textContent='As senhas não são iguais.';
-   b.disabled=true;b.textContent='Salvando…';const sal=crypto.getRandomValues(new Uint8Array(16));localStorage.setItem(LS_SENHA,JSON.stringify({s:b64(sal),h:await hashSenhaLocal(a,sal)}));lembra(el.querySelector('#cad-lembrar').checked);fecha();aoEntrar()}}
+   b.disabled=true;b.textContent='Salvando…';const sal=crypto.getRandomValues(new Uint8Array(16));localStorage.setItem(LS_SENHA,JSON.stringify({s:b64(sal),h:await hashSenhaLocal(a,sal)}));if(window.CP)await CP.novaSenha(a);lembra(el.querySelector('#cad-lembrar').checked);fecha();aoEntrar()}}
  function telaEntrarSenha(aoEntrar){const el=tela(`${efeitos}<form class="cad-box vidro cad-card tilt" id="cad-f"><div class="cad-orb"><i class="aro"></i><i class="aro dois"></i><div class="avatar" style="width:118px;height:118px"><img src="${avatar()}" alt=""></div></div><p class="cad-mini">LIFE TRAIL</p><h2 class="tit" style="text-align:center;margin-top:0">Olá, ${esc(S.nome)} 💜</h2><p class="sub" style="text-align:center">Digite sua senha para abrir seu dia.</p>${usuarioOculto()}${campoSenha('cad-s','Senha','current-password')}${caixaLembrar}<p class="cad-err" id="cad-err" role="alert"></p><button class="btn p cheio" id="cad-go" style="min-height:54px">Entrar ✨</button><button type="button" class="btn" id="cad-esq" style="margin-top:8px;min-height:44px">Esqueci minha senha</button></form>`);olhos(el);
   el.querySelector('#cad-f').onsubmit=async e=>{e.preventDefault();const v=lerSenhaLocal(),a=el.querySelector('#cad-s').value,er=el.querySelector('#cad-err'),b=el.querySelector('#cad-go');
    b.disabled=true;b.textContent='Abrindo…';if(!v||await hashSenhaLocal(a,unb64(v.s))!==v.h){b.disabled=false;b.textContent='Entrar';er.textContent='Senha incorreta. Deixei à mostra o que você digitou: confira e corrija.';const ci=el.querySelector('#cad-s');ci.type='text';el.querySelector('[data-olho="cad-s"]')?.classList.add('on');ci.focus();try{ci.setSelectionRange(ci.value.length,ci.value.length)}catch(x){}return}lembra(el.querySelector('#cad-lembrar').checked);fecha();aoEntrar()};
@@ -919,7 +919,7 @@ const NUVEM=(()=>{const OWNER='arnoldsuheth',REPO='app-lifetrail-ana-paula',DATA
   COFRE=await lerCofre();if(COFRE==='offline'){marca('off');return}if(!COFRE){setup();return}
   if(ss&&ss.token&&ss.key){try{KEY=await crypto.subtle.importKey('raw',unb64(ss.key),{name:'AES-GCM'},true,['encrypt','decrypt']);SES={token:ss.token};await puxar();return}catch(e){}}login()}
  function sair(){lsd(LS_SESS);try{sessionStorage.removeItem(LS_SESS)}catch(e){}location.reload()}
- return {travaLocal,telaCriarSenha,iniciar,agendar(){if(!SES)return;marca('busy');clearTimeout(t);t=setTimeout(enviar,1500)},puxar,sair,trocar(){lsd(LS_SESS);COFRE=null;setup()},estado:()=>estado,ativo:()=>!!SES}})();
+ return {confereSenha:async a=>{const v=lerSenhaLocal();return !v||await hashSenhaLocal(a,unb64(v.s))===v.h},cripto:{derivar,b64,unb64},travaLocal,telaCriarSenha,iniciar,agendar(){if(!SES)return;marca('busy');clearTimeout(t);t=setTimeout(enviar,1500)},puxar,sair,trocar(){lsd(LS_SESS);COFRE=null;setup()},estado:()=>estado,ativo:()=>!!SES}})();
 window.NUVEM=NUVEM;
 
 
@@ -1334,6 +1334,78 @@ const KN=(()=>{const DB='https://mgqwzaizkllkqqqbbcna.supabase.co',KEY='sb_publi
  let ult='';setInterval(()=>{const c=cod();if(c&&c!==ult){ult=c;puxar()}},1500);
  return {puxar,enviar,linha:()=>!cod()?'Para salvar na nuvem e não perder nada, entre em Minha equipe com o código da loja.':estado==='off'?'Sem internet agora. Salvo no celular; vai para a nuvem quando voltar.':estado&&estado!=='ok'?estado:'Salvo na nuvem da loja.'}})();
 
+/* ---------- Cópia na nuvem (28/12/2026): rotina, agenda, finanças, ciclo e o resto, tudo fechado com a senha dela.
+   Cada aparelho guarda a PRÓPRIA cópia (uma por dia). Nada é trocado sozinho: trazer uma cópia é sempre escolha dela.
+   O servidor só entrega ou aceita com a prova que sai da senha. Meta e anotações da loja seguem no Kit Gerente (KN). ---------- */
+const CP=(()=>{const LS=CHAVE+'_copianuvem',DE=CHAVE+'_antesdanuvem',{derivar,b64,unb64}=NUVEM.cripto,MIN=6;
+ const DB='https://mgqwzaizkllkqqqbbcna.supabase.co',KEY='sb_publishable_nBJrSlD-qcQg26UIhVCWkQ_d9_fZCPc',CFG='6f4d9def-670c-470b-893d-e1d8da46a971';
+ const cod=()=>{try{return localStorage.getItem(CHAVE+'_eqcod')||''}catch(e){return ''}};
+ let st=null;try{st=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+ const guarda=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+ let tm=null,estado='';
+ const sorteia=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
+ const TIPO=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(navigator.userAgent)?'Android':'computador';
+ const novoAp=()=>TIPO+'-'+sorteia(9),nomeAp=a=>String(a||'').split('-')[0];
+ const pessoal=()=>{const o=Object.assign({},S);delete o.meta;delete o.notas;return o};
+ const hs=()=>{const o=pessoal();delete o.updatedAt;const t=JSON.stringify(o);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h+'.'+t.length};
+ const provaDe=async pw=>b64(await crypto.subtle.exportKey('raw',await derivar(pw,new TextEncoder().encode('lifetrail-ana-paula-prova-da-copia'))));
+ const abreChave=raw=>crypto.subtle.importKey('raw',unb64(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
+ async function fecha(){const iv=crypto.getRandomValues(new Uint8Array(12));return {v:1,s:st.s,iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await abreChave(st.k),new TextEncoder().encode(JSON.stringify(pessoal()))))}}
+ async function abre(pw,p){const k=await derivar(pw,unb64(p.s));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.iv)},k,unb64(p.ct))))}
+ async function rpc(f,b){const r=await fetch(DB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_cfg:CFG,p_codigo:cod()},b))});if(!r.ok)throw Error('rede');const j=await r.json();if(j&&j.erro)throw Object.assign(Error(j.erro),{dito:j.erro});return j}
+ async function conta(pw){const s=sorteia(16);return {k:b64(await crypto.subtle.exportKey('raw',await derivar(pw,unb64(s)))),s,p:await provaDe(pw)}}
+ const mostra=()=>{const el=document.getElementById('cp-st');if(el)el.textContent=linha()};
+ /* devolve true só quando o que está aqui chegou mesmo na nuvem */
+ let indo=null;
+ async function envia(){if(!st||!st.p||!cod()){mostra();return false}
+  try{const h=hs();if(st.h===h){estado='ok';return true}
+   const r=await rpc('kit_copia_salvar',{p_prova:st.p,p_aparelho:st.ap,p_dados:await fecha()});if(!r.ok)throw Error('rede');st.h=h;st.em=Date.now();guarda();estado='ok';return h===hs()}
+  catch(e){estado=e.dito||'off';return false}finally{mostra()}}
+ async function salva(){if(indo)await indo;const p=indo=envia();try{const ok=await p;if(!ok&&estado==='ok'&&st&&st.p&&cod())agendar();return ok}finally{if(indo===p)indo=null}}
+ function agendar(){if(!st)return;clearTimeout(tm);tm=setTimeout(salva,4000)}
+ const hora=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+ const ult=()=>st&&st.em?' Última cópia: '+hora(st.em)+'.':'';
+ function linha(){return !st?(cod()?'Se trocar ou perder o celular, você não perde nada: rotina, agenda, finanças e o resto ficam guardados na nuvem. Só abre com a sua senha.':'Para ligar, entre primeiro em Minha equipe com o código da loja.')
+  :!st.p?'Sua senha nova tem menos de '+MIN+' letras ou números. Crie uma maior para voltar a salvar na nuvem.'
+  :!cod()?'Parou de salvar na nuvem. Entre em Minha equipe com o código da loja para voltar.'+ult()
+  :estado==='off'?'Sem internet agora. Está salvo no celular e vai para a nuvem quando voltar.'+ult()
+  :estado&&estado!=='ok'?estado+ult():st.em?'Tudo salvo na nuvem.'+ult():'Salvando na nuvem…'}
+ function cartao(){const c=cod(),B=(a,i,t,p)=>'<button class="btn'+(p?' p':'')+'" data-acao="'+a+'">'+(i?ic(i)+' ':'')+t+'</button>';
+  return '<div class="sec"><h3>Cópia na nuvem</h3><div class="vidro cartao" style="display:grid;gap:12px"><p class="sub" style="font-size:14px;margin:0" id="cp-st" role="status">'+linha()+'</p>'
+   +(!c?'<button class="btn" data-ir="equipe">Ir para Minha equipe</button>':!st?B('cp-ligar','nuvem','Ligar cópia na nuvem',1):!st.p?B('trocar-senha','','Criar senha maior',1):'<div class="grade2">'+B('cp-agora','','Salvar')+B('cp-trazer','','Trazer')+'</div>')+'</div></div>'}
+ const cx=()=>document.querySelector('#dlg');
+ function pede(modo){const d=cx();
+  d.innerHTML='<h3>'+(modo==='trazer'?'Trazer cópia':'Cópia na nuvem')+'</h3><p class="sub" style="font-size:15px">'+(modo==='trazer'?'Digite a senha que você usava quando a cópia foi feita.':'Digite a mesma senha que você usa para abrir o app.')+'</p><form style="display:grid;gap:10px;margin-top:10px"><input type="password" name="s" minlength="4" required autocomplete="current-password" placeholder="Sua senha" aria-label="Sua senha"><p class="sub" role="alert" style="font-size:14px;margin:0;color:var(--neg,#ff8a80);font-weight:700" id="cp-er"></p><button class="btn p cheio">'+(modo==='trazer'?'Procurar':'Ligar')+'</button><button type="button" class="btn cheio" id="cp-nao">Agora não</button></form>';
+  if(!d.open)d.showModal();const f=d.querySelector('form'),b=f.querySelector('.btn.p'),r0=b.textContent;d.querySelector('#cp-nao').onclick=()=>d.close();
+  f.onsubmit=async e=>{e.preventDefault();const er=d.querySelector('#cp-er'),a=f.elements.s.value,volta=t=>{b.disabled=false;b.textContent=r0;er.textContent=t};er.textContent='';b.disabled=true;b.textContent='Um instante…';
+   try{const local=await NUVEM.confereSenha(a);
+    if(modo!=='trazer'&&!local)return volta('Senha incorreta. Tente de novo.');
+    if(modo!=='trazer'&&a.length<MIN)return volta('Para a nuvem, a senha precisa ter pelo menos '+MIN+' letras ou números. Toque em Trocar senha, aqui no Perfil, e volte.');
+    const r=await rpc('kit_copia_puxar',{p_prova:await provaDe(a)}),L=r.lista||[];
+    if(modo==='trazer'&&!L.length)return volta('Não achei cópia com essa senha.');
+    if(modo!=='trazer'){st=Object.assign({ap:novoAp(),h:'',em:0},await conta(a));guarda();
+     if(!L.length){await salva();if(r.outras)return semCopia(d);d.close();render();toast(estado==='ok'?'Cópia na nuvem ligada':'Ligada. Vai salvar quando a internet voltar');return}
+     await salva()}
+    lista(a,L,modo)}
+   catch(x){volta(x.dito||'Sem internet agora. Tente de novo daqui a pouco.')}}}
+ function semCopia(d){d.innerHTML='<h3>Cópia ligada</h3><p class="sub" style="font-size:15px">Esta loja também tem cópia feita com outra senha. Se for sua, toque em Trazer e use a senha antiga.</p><div style="display:grid;gap:10px;margin-top:12px"><button class="btn cheio" id="cp-tz">Trazer cópia</button><button class="btn p cheio" id="cp-ok">Entendi</button></div>';d.querySelector('#cp-tz').onclick=()=>pede('trazer');d.querySelector('#cp-ok').onclick=()=>{d.close();render()}}
+ function lista(a,L,modo){const d=cx(),meu=st&&st.ap;
+  d.innerHTML='<h3>'+(modo==='trazer'?'Escolha a cópia':'Achei cópia sua')+'</h3><p class="sub" style="font-size:15px">Toque na que você quer trazer para este aparelho. O que está aqui agora também fica guardado.</p><div style="display:grid;gap:10px;margin-top:12px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain"></div><p class="sub" role="alert" style="font-size:14px;margin:8px 0" id="cp-er"></p><button class="btn cheio" id="cp-nao">Ficar com o que está aqui</button>';
+  const g=d.querySelector('div');L.forEach(x=>{const b=document.createElement('button');b.className='btn cheio cp-it';b.textContent=hora(x.atualizado)+' · '+(x.aparelho===meu?'este aparelho':nomeAp(x.aparelho));
+   b.onclick=async()=>{g.querySelectorAll('button').forEach(y=>y.disabled=true);
+    try{const r=await rpc('kit_copia_puxar',{p_prova:await provaDe(a),p_id:x.id});const o=await abre(a,r.dados);
+     if(st&&st.p){st.h='';if(!await salva()&&!await salva())throw Object.assign(Error(),{dito:'Não consegui guardar o que está aqui. Nada mudou. Tente de novo com internet.'})}
+     traz(o);if(st){st.ap=novoAp();st.h='';guarda();agendar()}d.close();render();toast('Pronto, seus dados voltaram')}
+    catch(e){g.querySelectorAll('button').forEach(y=>y.disabled=false);d.querySelector('#cp-er').textContent=e.dito||'Não consegui trazer agora. Nada mudou neste aparelho.'}};g.append(b)});
+  d.querySelector('#cp-nao').onclick=()=>{d.close();render()}}
+ function traz(o){if(!o||typeof o!=='object')throw Error('vazia');try{localStorage.setItem(DE,JSON.stringify(S))}catch(e){}const m=S.meta,n=S.notas;S=Object.assign({},o);if(m)S.meta=m;if(n)S.notas=n;for(const k in PADRAO)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(PADRAO[k]));
+  try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){}}
+ async function novaSenha(a){if(!st)return;if(a.length<MIN)Object.assign(st,{p:'',k:'',s:''});else Object.assign(st,await conta(a));st.h='';guarda();agendar()}
+ async function agora(){if(st)st.h='';await salva();render();toast(estado==='ok'&&cod()?'Salvo na nuvem':linha())}
+ setTimeout(salva,2500);document.addEventListener('visibilitychange',()=>{if(st)salva()});window.addEventListener('online',()=>salva());
+ return {agendar,cartao,ligar:()=>pede('ligar'),trazer:()=>pede('trazer'),agora,novaSenha,salva,ligada:()=>!!(st&&st.p&&cod()&&Date.now()-(st.em||0)<7*864e5)}})();
+window.CP=CP;
+
 /* ---------- Minha meta (30/11/2026, Arnold): meta da loja digitada pela gerente, lançamento diário ou semanal,
    histórico, PDF e envio pelo WhatsApp com Bom dia / Boa tarde / Boa noite. Só a loja dela. ---------- */
 const MT=(()=>{
@@ -1463,7 +1535,7 @@ function inicio(){const r=rotinaHoje();const pct=r.total?Math.round(r.feitos/r.t
  const bl=r.bl;const atual=bl.find(b=>minDe(b.ini)<=agora&&agora<minDe(b.fim));const prox=bl.find(b=>!r.bf[b.id]&&minDe(b.ini)>agora);const it=itensArvore(h);const fa=it.filter(i=>i.ok).length;
  const b=B();let sal=1;while(b.salmos[sal]&&sal<150)sal++;const dm=Math.min(31,+h.slice(8));
  const L=S.fin.filter(f=>f.d.slice(0,7)===h.slice(0,7));const saldo=L.reduce((a,f)=>a+(f.tipo==='e'?f.v:-f.v),0);const m0=S.metas[0];
- const agenda=S.agenda.filter(a=>!a.ok&&difDias(h,a.d)>=0).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||'')))[0];const copiaAtrasada=Date.now()-(S.ultimaCopia||0)>7*864e5;
+ const agenda=S.agenda.filter(a=>!a.ok&&difDias(h,a.d)>=0).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||'')))[0];const copiaAtrasada=!(window.CP&&CP.ligada())&&Date.now()-(S.ultimaCopia||0)>7*864e5;
  return `<div class="home-grid"><div class="col-a"><div class="hero-foto" style="--hf:url(${foto()})" aria-hidden="true"></div><div class="saud"><div class="avatar"><img src="${avatar()}" alt="Foto da ${esc(S.nome)}"></div><div><small>${parse(h).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</small><h1>${sauda}, ${esc(S.nome)}</h1><p class="sub" style="font-size:14px">Seu dia, no seu ritmo.</p></div></div>
  <button class="vidro banner foto-int tilt" style="--bimg:url(${foto()})" data-acao="ler"><span class="brilho"></span><span class="chip-d"><span class="tag-ic">${VI.livro}</span>Versículo do dia</span><blockquote>“${esc(v)}”</blockquote><span class="ref">${esc(ref)} · toque para meditar</span></button>
  ${alertaProxima()}
@@ -1552,10 +1624,11 @@ function metas(){return `${voltar}<h2 class="tit">Minhas metas</h2><p class="sub
 function perfil(){const T=[['ceu','Céu','linear-gradient(180deg,#8ec5f5,#e9f3fc)'],['sol','Pôr do sol','linear-gradient(180deg,#4a3a8e,#c77aa6 60%,#f0b88a)'],['lavanda','Lavanda','linear-gradient(180deg,#efe3fa,#fff)'],['mar','Mar','linear-gradient(180deg,#5cc8c2,#e4f6f4 70%,#f0d9a8)'],['rose','Rosé dourado','linear-gradient(180deg,#e8b9ab,#fbf0ec 65%,#e6c68e)'],['rubi','Rubi (vermelho e preto)','linear-gradient(180deg,#e5243b,#140b0d 70%)'],['ouro','Dourado e preto','linear-gradient(180deg,#e6c47a,#0d0b08 70%)'],['estrelada','Noite estrelada','radial-gradient(circle at 70% 25%,#fff 0 2px,transparent 3px),radial-gradient(circle at 30% 55%,#fff 0 1.5px,transparent 2.5px),linear-gradient(180deg,#1a2461,#0b1130)']].filter(x=>["ouro", "estrelada", "rose"].includes(x[0]));const t=document.documentElement.dataset.tema;
  return `<h2 class="tit">Perfil</h2><button class="btn p cheio btn-guia" data-ir="ajuda" style="margin:4px 0 14px">${ic('livro')}<span>Como usar o app</span></button><div class="vidro cartao sec perfil-foto"><img src="${avatar()}" alt=""><div style="flex:1;display:grid;gap:8px"><input id="nome" value="${esc(S.nome)}" maxlength="30" aria-label="Seu nome"><button class="btn peq" data-acao="foto">Trocar foto</button></div></div>
  <div class="sec"><h3>Tema</h3><div class="temas">${T.map(([id,n,g])=>`<button class="tema ${t===id?'on':''}" data-acao="tema" data-v="${id}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div></div>
- <div class="sec"><h3>Cópia de segurança</h3><div class="vidro cartao"><p class="sub" style="font-size:14px">Seus dados ficam só neste aparelho. Guarde uma cópia no Arquivos ou no WhatsApp. ${S.ultimaCopia?'Última cópia: '+new Date(S.ultimaCopia).toLocaleDateString('pt-BR')+'.':'Você ainda não fez nenhuma cópia.'}</p>
+ ${CP.cartao()}
+ <div class="sec"><h3>Cópia de segurança</h3><div class="vidro cartao"><p class="sub" style="font-size:14px">${CP.ligada()?'A cópia na nuvem já está ligada. Se quiser, guarde também um arquivo com você.':'Seus dados ficam só neste aparelho. Guarde uma cópia no Arquivos ou no WhatsApp.'} ${S.ultimaCopia?'Última cópia: '+new Date(S.ultimaCopia).toLocaleDateString('pt-BR')+'.':'Você ainda não fez nenhuma cópia.'}</p>
   <div class="grade2" style="margin-top:12px"><button class="btn p" data-acao="copia">${ic('nuvem')} Fazer cópia</button><button class="btn" data-acao="restaurar">Restaurar</button></div></div></div>
  ${PREVIA?`<div class="sec"><h3>Só na prévia: testar bichinho</h3><div class="vidro cartao grade2"><select id="demo-esp">${Object.keys(ESP).map(k=>`<option value="${k}" ${k===S.pet.esp?'selected':''}>${ESP[k].n}</option>`).join('')}</select><select id="demo-fase">${FASES.map((f,i)=>`<option value="${f[1]+5}" ${faseDe(xp())===i?'selected':''}>${f[0]}</option>`).join('')}</select></div></div>`:''}<div class="sec"><h3>Meus bichinhos</h3><div class="album"><div><span>${ESP[S.pet.esp].img?`<img src="${PET_ARNOLD}" alt="">`:(faseDe(xp())?ESP[S.pet.esp].e[Math.max(0,faseDe(xp())-1)]:'🥚')}</span><b>${esc(nomePet())}</b><small>agora</small></div>${S.album.slice().reverse().map(p=>`<div><span>${ESP[p.esp].img?`<img src="${PET_ARNOLD}" alt="">`:ESP[p.esp].e[5]}</span><b>${esc(p.nome)}</b><small>${esc(p.como)}</small></div>`).join('')}</div>${S.pet.esp==='arnold'||faseDe(xp())===0?'':`<label class="campo" style="margin-top:10px">Nome do bichinho<input id="nome-pet" value="${esc(S.pet.nome)}" maxlength="20"></label>`}</div>
- <div class="sec"><h3>Senha e lembretes</h3><div class="vidro cartao" style="display:grid;gap:10px"><p class="sub" style="font-size:14px">🔒 Seus dados ficam salvos neste aparelho, protegidos pela sua senha.</p>
+ <div class="sec"><h3>Senha e lembretes</h3><div class="vidro cartao" style="display:grid;gap:10px"><p class="sub" style="font-size:14px">🔒 Seus dados ficam ${CP.ligada()?'neste aparelho e na nuvem':'salvos neste aparelho'}, protegidos pela sua senha.</p>
  <button class="btn" data-acao="notif"><span class="tag-ic">${VI.sino}</span>${pushDevice?'Notificações ligadas (toque para atualizar)':'Ativar notificações no celular'}</button><p class="dica" style="margin:0">Com as notificações ligadas, cada lembrete chega no topo do celular na hora certa, mesmo com o app fechado, e fica na tela de bloqueio. No iPhone, abra o app pelo ícone da tela de início.</p>
  <button class="btn" data-acao="trocar-senha">Trocar senha</button></div></div>
  <div class="sec"><h3>Meta de água</h3><div class="vidro cartao grade2"><span class="sub" style="align-self:center">Copos por dia</span><input type="number" id="meta-agua" min="4" max="16" value="${S.meta_agua}" aria-label="Copos de água por dia"></div></div>
@@ -1600,7 +1673,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-ir],[data-
  case 'bloco-novo':editarBloco(null);return;
  case 'bloco-x':S.blocos=S.blocos.filter(x=>x.id!==id);break;
  case 'notif':ativarPush();return;
- case 'trocar-senha':localStorage.removeItem('lifetrail_ana-paula_senha');localStorage.removeItem('lifetrail_ana-paula_lembrar');NUVEM.telaCriarSenha(true,()=>{});return;
+ case 'cp-ligar':CP.ligar();return;case 'cp-agora':CP.agora();return;case 'cp-trazer':CP.trazer();return;
+ case 'trocar-senha':localStorage.removeItem('lifetrail_ana-paula_senha');localStorage.removeItem('lifetrail_ana-paula_lembrar');NUVEM.telaCriarSenha(true,()=>render());return;
  case 'nav-voltar':if(HIST.b.length){HIST.f.push(tela);porHist=true;ir(HIST.b.pop())}return;
  case 'nav-avancar':if(HIST.f.length){HIST.b.push(tela);porHist=true;ir(HIST.f.pop())}return;
  case 'nav-inicio':if(tela!=='inicio')ir('inicio');else scrollTo({top:0,behavior:'smooth'});return;
